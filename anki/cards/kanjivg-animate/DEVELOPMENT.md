@@ -45,7 +45,16 @@ Things that are useful to know:
 
 * The paste shortcut can be simulated by dispatching a `ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })` built around a `DataTransfer` holding the text.
 * With the clipboard permissions granted, as above, `navigator.clipboard.writeText(...)` followed by `page.click('.paste')` tests the paste button.
-* IME input can be approximated by setting the input's value, dispatching an `InputEvent('input', { isComposing: true })` and then a `CompositionEvent('compositionend')`. Real IMEs differ between browsers in whether the last `input` event comes before or after `compositionend`, which is why `paste.js` listens for both.
+* Real IME input (with genuine composition events) can be driven through the Chrome DevTools Protocol - each `Input.imeSetComposition` call updates the text being composed and `Input.insertText` commits it:
+
+  ```js
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'みずうみ', selectionStart: 4, selectionEnd: 4 });
+  await cdp.send('Input.insertText', { text: '湖' });
+  ```
+
+  Browsers differ in whether the last `input` event comes before or after `compositionend`, which is why `paste.js` listens for both.
+* `paste.js` keeps the input box to at most one kanji by diffing each committed edit against the box's previous value, so test inserting with the caret at the start and end as well as with the contents selected.
 * A context created with an iPhone `userAgent` and `hasTouch: true` shows the touch variant (button labelled "Paste", "Tap" in the hint, no autofocus).
 * `page.screenshot(...)` is handy for checking layout.
 

@@ -99,10 +99,7 @@
 
     if (push && char !== fromUrl()) history.pushState(null, '', `?${encodeURIComponent(char)}`);
     document.title = `${char} – ${TITLE}`;
-    input.value = char;
-    // Selected, so typing the next kanji replaces it.
-    if (document.activeElement === input) input.select();
-
+    setInput(char);
     render(char, true);
   }
 
@@ -122,7 +119,7 @@
       enter(text, { push: false });
     } else {
       document.title = TITLE;
-      input.value = '';
+      setInput('');
       render(DEFAULT, false);
     }
   }
@@ -184,19 +181,69 @@
 
   // --- Typing --------------------------------------------------------------
 
-  // Typed text is shown as soon as it amounts to a single kanji. With an IME,
-  // that's only once the composition is committed - depending on the browser,
-  // the final input event may come before or after compositionend, so listen
-  // for both and ignore the repeat.
-  function typed() {
+  // The box holds at most one kanji: whenever a kanji is typed, it replaces
+  // whatever was there, wherever the caret was. To keep it that way without
+  // getting in the way of IMEs, edits are only looked at once they're committed
+  // and are compared with the box's last committed value to see what's new.
+  let lastValue = '';
+
+  // Select everything, so the next kanji typed simply replaces what's there.
+  function selectAll() {
+    input.setSelectionRange(0, input.value.length);
+  }
+
+  function setInput(value) {
+    input.value = value;
+    lastValue = value;
+    if (document.activeElement === input) selectAll();
+  }
+
+  // The text inserted to turn before into after (empty for a pure deletion).
+  function insertion(before, after) {
+    const a = [...before];
+    const b = [...after];
+    let start = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    let end = 0;
+    while (end < a.length - start && end < b.length - start
+      && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    return b.slice(start, b.length - end).join('');
+  }
+
+  // Called once an edit is committed - depending on the browser, an IME's
+  // final input event may come before or after compositionend, so this is
+  // called for both and must cope with seeing the same edit twice.
+  function committed() {
+    const added = insertion(lastValue, input.value).trim();
     const text = input.value.trim();
-    if (KANJI.test(text) && text !== shown) enter(text);
+    if (KANJI.test(added)) {
+      enter(added);
+    } else if (/\p{Script=Han}/u.test(added)) {
+      // e.g. an IME converting to a whole word like 漢字.
+      say(`“${added.slice(0, 16)}” isn't a single kanji - enter just one.`);
+      setInput(lastValue);
+    } else if (KANJI.test(text) && text !== shown) {
+      // e.g. deleting the other stuff that was around a kanji.
+      enter(text);
+    } else {
+      lastValue = input.value;
+    }
   }
 
   input.addEventListener('input', event => {
-    if (!event.isComposing) typed();
+    if (!event.isComposing) committed();
   });
-  input.addEventListener('compositionend', typed);
+  input.addEventListener('compositionend', committed);
+
+  // Clicking into the box would put the caret where clicked, undoing the
+  // select-on-focus, so reselect after a click that gave the box focus.
+  let clickFocus = false;
+  input.addEventListener('focus', selectAll);
+  input.addEventListener('pointerdown', () => { clickFocus = document.activeElement !== input; });
+  input.addEventListener('click', () => {
+    if (clickFocus) selectAll();
+    clickFocus = false;
+  });
 
   // Enter shows whatever's there - replaying the current kanji, or explaining
   // why something else can't be shown.
@@ -214,10 +261,7 @@
     showUrl();
     // Ready to type straight away - but not on touch devices, where focusing
     // the input would pop up the on-screen keyboard.
-    if (!touch) {
-      input.focus();
-      input.select();
-    }
+    if (!touch) input.focus();
   }
 
   if (document.readyState === 'loading') {
