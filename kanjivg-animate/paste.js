@@ -1,15 +1,22 @@
 /*
  * Written using Claude.
  *
- * Glue for paste.html: work out how this platform pastes, capture the pasted
- * text and, if it's a single kanji, render it with kanjivg-animate.js and play
- * the stroke order animation immediately.
+ * Glue for paste.html (KanjiVG Paste): take a kanji that's been pasted (via the
+ * platform's paste shortcut or the paste button) or typed into the input box,
+ * render it with kanjivg-animate.js and play the stroke order animation.
+ *
+ * Each kanji shown gets its own history entry, with the kanji as the query
+ * string (paste.html?沈), so the back and forward buttons step through what's
+ * been shown and any kanji can be linked to or bookmarked.
  *
  * Anything that isn't a single kanji (and any kanji that KanjiVG has no stroke
  * data for) gets the blank marker below instead, with no animation.
  */
 (() => {
   const CMD = '⌘'; // The macOS command key glyph.
+
+  // Shown, but not animated, when the URL doesn't name a kanji.
+  const DEFAULT = '語';
 
   // A stand-in for "nothing to draw here", modelled on 〼 (U+303C, the masu
   // mark) because it looks like a stop sign. Drawn rather than set as text so
@@ -27,21 +34,61 @@
   // A single Han character - i.e. a kanji, rather than kana, punctuation etc.
   const KANJI = /^\p{Script=Han}$/u;
 
+  const TITLE = document.title;
+
   const stage = document.querySelector('.stage');
-  const box = stage.querySelector('.kanjivg-animate');
+  const form = document.querySelector('.controls');
+  const input = form.querySelector('input');
+  const pasteButton = form.querySelector('.paste');
   const hint = document.querySelector('.hint');
-  const controls = document.querySelector('.controls');
   const status = document.querySelector('.status');
 
   const say = message => { status.textContent = message; };
 
+  // The kanji currently on display, if any.
+  let shown = null;
+
+  // Bumped on every change of what's on stage. A render that finishes after a
+  // newer one has started (e.g. when flicking quickly back through history)
+  // sees that it's stale and drops its result rather than overwriting.
+  let generation = 0;
+
   function showBlank(message) {
-    box.classList.add('blank');
+    generation++;
+    shown = null;
+    const box = document.createElement('span');
+    box.className = 'kanjivg-animate blank';
     box.innerHTML = BLANK;
+    stage.replaceChildren(box);
     say(message);
   }
 
-  async function render(text) {
+  // Each kanji is mounted in a fresh, detached element that's only swapped onto
+  // the stage once its SVG is ready - so stale renders never touch the stage.
+  async function render(char, play) {
+    const current = ++generation;
+    shown = char;
+
+    const wrapper = document.createElement('div');
+    const box = document.createElement('span');
+    box.className = 'kanjivg-animate';
+    box.textContent = char;
+    wrapper.append(box);
+
+    const [handle] = await window.kanjivgAnimate({ root: wrapper });
+    if (current !== generation) return;
+    if (!handle) {
+      showBlank(`KanjiVG has no stroke data for ${char}.`);
+      return;
+    }
+    stage.replaceChildren(box);
+    say('');
+    if (play) handle.play();
+  }
+
+  // Show and animate the given text, if it's a single kanji, adding a history
+  // entry for it unless it's already the current one.
+  function enter(text, { push = true } = {}) {
     const chars = [...text.replace(/\s+/g, '')];
     if (chars.length !== 1 || !KANJI.test(chars[0])) {
       const quoted = text.trim().slice(0, 16);
@@ -50,21 +97,42 @@
     }
     const char = chars[0];
 
-    box.classList.remove('blank');
-    box.textContent = char;
-    say('');
+    if (push && char !== fromUrl()) history.pushState(null, '', `?${encodeURIComponent(char)}`);
+    document.title = `${char} – ${TITLE}`;
+    input.value = char;
+    // Selected, so typing the next kanji replaces it.
+    if (document.activeElement === input) input.select();
 
-    const [handle] = await window.kanjivgAnimate({ root: stage });
-    if (!handle) {
-      showBlank(`KanjiVG has no stroke data for ${char}.`);
-      return;
-    }
-    handle.play();
+    render(char, true);
   }
 
+  function fromUrl() {
+    const query = location.search.slice(1);
+    try {
+      return decodeURIComponent(query);
+    } catch {
+      return query;
+    }
+  }
+
+  // Show whatever the URL says, without adding to the history.
+  function showUrl() {
+    const text = fromUrl();
+    if (text) {
+      enter(text, { push: false });
+    } else {
+      document.title = TITLE;
+      input.value = '';
+      render(DEFAULT, false);
+    }
+  }
+
+  // --- Pasting -------------------------------------------------------------
+
+  // Catches the paste shortcut anywhere on the page, including in the input.
   document.addEventListener('paste', event => {
     event.preventDefault();
-    render(event.clipboardData ? event.clipboardData.getData('text') : '');
+    enter(event.clipboardData ? event.clipboardData.getData('text') : '');
   });
 
   function platform() {
@@ -82,34 +150,25 @@
     return 'unknown';
   }
 
+  // The paste button is labelled with the platform's paste shortcut, where it
+  // has one, to show that the button and the shortcut do the same thing.
   const SHORTCUT = {
-    macos: `<kbd>${CMD}</kbd><kbd>V</kbd>`,
-    windows: '<kbd>Ctrl</kbd><kbd>V</kbd>',
-    linux: '<kbd>Ctrl</kbd><kbd>V</kbd>',
-    unknown: `<kbd>Ctrl</kbd><kbd>V</kbd> (or <kbd>${CMD}</kbd><kbd>V</kbd> on a Mac)`,
+    macos: `${CMD}V`,
+    windows: 'Ctrl-V',
+    linux: 'Ctrl-V',
   };
 
-  const shortcut = SHORTCUT[platform()];
-  const canRead = !!(navigator.clipboard && navigator.clipboard.readText);
+  const os = platform();
+  const touch = os === 'ios' || os === 'android';
 
-  if (shortcut) {
-    hint.innerHTML = `Copy a single kanji from anywhere and press ${shortcut} to paste it here and see`
-      + ' it animated in the correct stroke order.';
-  } else if (!canRead) {
-    // A touch platform, but one that won't let us read the clipboard.
-    hint.textContent = 'Copy a single kanji from anywhere and paste it here to see it animated in the'
-      + ' correct stroke order.';
-  } else {
-    // Touch platforms have no paste shortcut and won't deliver a paste event
-    // without an editable element in focus, so offer a button that reads the
-    // clipboard itself.
-    hint.textContent = 'Copy a single kanji from anywhere, then tap Paste to see it animated in the'
-      + ' correct stroke order.';
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Paste';
-    button.addEventListener('click', async () => {
+  // Without the async clipboard API (e.g. Firefox before 125) the button can't
+  // work, so it stays hidden and the shortcut (or the input box) is the way in.
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    const shortcut = SHORTCUT[os];
+    pasteButton.textContent = shortcut || 'Paste';
+    pasteButton.title = shortcut ? `Paste (${shortcut})` : 'Paste';
+    pasteButton.hidden = false;
+    pasteButton.addEventListener('click', async () => {
       let text;
       try {
         text = await navigator.clipboard.readText();
@@ -117,8 +176,53 @@
         say("Couldn't read the clipboard - permission denied?");
         return;
       }
-      render(text);
+      enter(text);
     });
-    controls.replaceChildren(button);
+  }
+
+  if (touch) hint.textContent = hint.textContent.replace('Click', 'Tap');
+
+  // --- Typing --------------------------------------------------------------
+
+  // Typed text is shown as soon as it amounts to a single kanji. With an IME,
+  // that's only once the composition is committed - depending on the browser,
+  // the final input event may come before or after compositionend, so listen
+  // for both and ignore the repeat.
+  function typed() {
+    const text = input.value.trim();
+    if (KANJI.test(text) && text !== shown) enter(text);
+  }
+
+  input.addEventListener('input', event => {
+    if (!event.isComposing) typed();
+  });
+  input.addEventListener('compositionend', typed);
+
+  // Enter shows whatever's there - replaying the current kanji, or explaining
+  // why something else can't be shown.
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (input.value.trim()) enter(input.value);
+  });
+
+  // --- History -------------------------------------------------------------
+
+  window.addEventListener('popstate', showUrl);
+
+  // Wait until kanjivg-animate.js has done its own initial pass over the page.
+  function start() {
+    showUrl();
+    // Ready to type straight away - but not on touch devices, where focusing
+    // the input would pop up the on-screen keyboard.
+    if (!touch) {
+      input.focus();
+      input.select();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();
