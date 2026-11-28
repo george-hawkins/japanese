@@ -16,7 +16,7 @@
   // Shown in the footer, to make it easy to tell whether the browser has
   // picked up a new release or is still using a cached copy. Bump it every
   // time a change is published to the pages branch (see DEVELOPMENT.md).
-  const VERSION = 1;
+  const VERSION = 2;
 
   const CMD = '⌘'; // The macOS command key glyph.
 
@@ -51,6 +51,20 @@
   const say = message => { status.textContent = message; };
 
   document.querySelector('.version').textContent = `v${VERSION}`;
+
+  // Add #debug to the URL to get a log of the input box's events on the page -
+  // for seeing what real IMEs and on-screen keyboards actually do. Read once
+  // here, as history.pushState drops the fragment.
+  const debugLog = location.hash === '#debug' && document.createElement('pre');
+  if (debugLog) {
+    debugLog.className = 'debug';
+    document.querySelector('main').append(debugLog);
+  }
+  function debug(...parts) {
+    if (!debugLog) return;
+    const time = new Date().toISOString().slice(17, 23);
+    debugLog.textContent = `${time} ${parts.join(' ')}\n${debugLog.textContent}`.slice(0, 5000);
+  }
 
   // The kanji currently on display, if any.
   let shown = null;
@@ -223,9 +237,10 @@
   // Called once an edit is committed - depending on the browser, an IME's
   // final input event may come before or after compositionend, so this is
   // called for both and must cope with seeing the same edit twice.
-  function committed() {
+  function committed(why) {
     const added = insertion(lastValue, input.value).trim();
     const text = input.value.trim();
+    debug('  committed', why, 'last', JSON.stringify(lastValue), 'added', JSON.stringify(added));
     if (KANJI.test(added)) {
       enter(added);
     } else if (/\p{Script=Han}/u.test(added)) {
@@ -240,10 +255,34 @@
     }
   }
 
-  input.addEventListener('input', event => {
-    if (!event.isComposing) committed();
+  // Whether an IME composition is in progress - tracked here rather than
+  // relying on event.isComposing, which browsers set inconsistently on the
+  // input events around compositionend.
+  let composing = false;
+
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => {
+    composing = false;
+    committed('compositionend');
+    // Some browsers only update the box's value after compositionend, so look
+    // again once they've finished.
+    setTimeout(() => { if (!composing) committed('after compositionend'); });
   });
-  input.addEventListener('compositionend', committed);
+  input.addEventListener('input', () => {
+    if (!composing) committed('input');
+  });
+
+  if (debugLog) {
+    for (const type of ['keydown', 'compositionstart', 'compositionupdate', 'compositionend', 'beforeinput', 'input', 'focus', 'blur']) {
+      input.addEventListener(type, event => debug(type,
+        event.inputType ? `type=${event.inputType}` : '',
+        event.data != null ? `data=${JSON.stringify(event.data)}` : '',
+        event.key ? `key=${event.key}` : '',
+        event.isComposing ? 'isComposing' : '',
+        `value=${JSON.stringify(input.value)}`,
+        `sel=${input.selectionStart}-${input.selectionEnd}`), true);
+    }
+  }
 
   // Clicking into the box would put the caret where clicked, undoing the
   // select-on-focus, so reselect after a click that gave the box focus.
