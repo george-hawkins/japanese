@@ -13,6 +13,11 @@
  * data for) gets the blank marker below instead, with no animation.
  */
 (() => {
+  // Shown in the footer, to make it easy to tell whether the browser has
+  // picked up a new release or is still using a cached copy. Bump it every
+  // time a change is published to the pages branch (see DEVELOPMENT.md).
+  const VERSION = 1;
+
   const CMD = '⌘'; // The macOS command key glyph.
 
   // Shown, but not animated, when the URL doesn't name a kanji.
@@ -44,6 +49,8 @@
   const status = document.querySelector('.status');
 
   const say = message => { status.textContent = message; };
+
+  document.querySelector('.version').textContent = `v${VERSION}`;
 
   // The kanji currently on display, if any.
   let shown = null;
