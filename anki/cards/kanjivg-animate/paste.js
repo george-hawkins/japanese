@@ -16,7 +16,7 @@
   // Shown in the footer, to make it easy to tell whether the browser has
   // picked up a new release or is still using a cached copy. Bump it every
   // time a change is published to the pages branch (see DEVELOPMENT.md).
-  const VERSION = 2;
+  const VERSION = 3;
 
   const CMD = '⌘'; // The macOS command key glyph.
 
@@ -55,7 +55,8 @@
   // Add #debug to the URL to get a log of the input box's events on the page -
   // for seeing what real IMEs and on-screen keyboards actually do. Read once
   // here, as history.pushState drops the fragment.
-  const debugLog = location.hash === '#debug' && document.createElement('pre');
+  // startsWith, as it's easy to pick up trailing punctuation when copying a URL.
+  const debugLog = location.hash.startsWith('#debug') && document.createElement('pre');
   if (debugLog) {
     debugLog.className = 'debug';
     document.querySelector('main').append(debugLog);
@@ -202,10 +203,12 @@
 
   // --- Typing --------------------------------------------------------------
 
-  // The box holds at most one kanji: whenever a kanji is typed, it replaces
-  // whatever was there, wherever the caret was. To keep it that way without
-  // getting in the way of IMEs, edits are only looked at once they're committed
-  // and are compared with the box's last committed value to see what's new.
+  // The box only ever holds the current kanji (or nothing): a newly typed kanji
+  // replaces it, wherever the caret was, and anything else that's typed is
+  // rejected. To do that without getting in the way of IMEs, edits are only
+  // looked at once they're committed (the box can hold anything while an IME
+  // is mid-composition) and are compared with the box's last committed value
+  // to see what's new.
   let lastValue = '';
 
   // Select everything, so it's clear that the next kanji typed replaces what's
@@ -239,20 +242,23 @@
   // called for both and must cope with seeing the same edit twice.
   function committed(why) {
     const added = insertion(lastValue, input.value).trim();
-    const text = input.value.trim();
     debug('  committed', why, 'last', JSON.stringify(lastValue), 'added', JSON.stringify(added));
     if (KANJI.test(added)) {
       enter(added);
-    } else if (/\p{Script=Han}/u.test(added)) {
-      // e.g. an IME converting to a whole word like 漢字.
-      say(`“${added.slice(0, 16)}” isn't a single kanji - enter just one.`);
-      setInput(lastValue);
-    } else if (KANJI.test(text) && text !== shown) {
-      // e.g. deleting the other stuff that was around a kanji.
-      enter(text);
-    } else {
-      lastValue = input.value;
+      return;
     }
+    if (added) {
+      const quoted = added.slice(0, 16);
+      // e.g. an IME converting to a whole word like 漢字, or typing without
+      // a Japanese IME switched on.
+      say(/\p{Script=Han}/u.test(added)
+        ? `“${quoted}” isn't a single kanji - enter just one.`
+        : `“${quoted}” isn't a kanji.`);
+    }
+    // Deleting the kanji, to leave the box empty, is fine - anything else is
+    // undone.
+    const value = input.value.trim() ? lastValue : '';
+    if (input.value !== value || lastValue !== value) setInput(value);
   }
 
   // Whether an IME composition is in progress - tracked here rather than

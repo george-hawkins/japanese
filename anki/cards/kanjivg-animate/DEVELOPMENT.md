@@ -56,7 +56,7 @@ Things that are useful to know:
   ```
 
   Browsers differ in whether the last `input` event comes before or after `compositionend`, which is why `paste.js` listens for both.
-* `paste.js` keeps the input box to at most one kanji by diffing each committed edit against the box's previous value, so test inserting with the caret at the start and end as well as with the contents selected.
+* `paste.js` keeps the input box holding just the current kanji (anything else typed is rejected) by diffing each committed edit against the box's previous value, so test inserting with the caret at the start and end as well as with the contents selected.
 * A context created with an iPhone `userAgent` and `hasTouch: true` shows the touch variant (button labelled "Paste", "Tap" in the hint, no autofocus).
 * `page.screenshot(...)` is handy for checking layout.
 
