@@ -187,9 +187,12 @@
   // and are compared with the box's last committed value to see what's new.
   let lastValue = '';
 
-  // Select everything, so the next kanji typed simply replaces what's there.
+  // Select everything, so it's clear that the next kanji typed replaces what's
+  // there. Not on touch devices though, where a selection in a text field pops
+  // up the system's cut/copy/etc. menu (and nothing stops that) - the next
+  // kanji replaces the current one anyway, as described above.
   function selectAll() {
-    input.setSelectionRange(0, input.value.length);
+    if (!touch) input.setSelectionRange(0, input.value.length);
   }
 
   function setInput(value) {
