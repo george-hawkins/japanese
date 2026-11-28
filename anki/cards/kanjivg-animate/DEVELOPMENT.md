@@ -26,6 +26,8 @@ Then open <http://localhost:8000/paste.html>. The page has to be served over HTT
 Testing in a browser
 --------------------
 
+To see what a real IME or on-screen keyboard does (which simulated input can't fully reproduce), add `#debug` to the URL, e.g. `paste.html?沈#debug` - the input box's events, and what `paste.js` made of them, are then logged on the page, newest first.
+
 [Playwright](https://playwright.dev/) works well for checking behavior without clicking around by hand. Install it in a scratch directory rather than here, and use the installed Google Chrome rather than downloading Playwright's own browsers:
 
 ```
