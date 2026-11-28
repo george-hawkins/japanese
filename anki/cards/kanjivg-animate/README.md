@@ -1,7 +1,9 @@
 KanjiVG animate
 ===============
 
-The JavaScript here was created using Claude. To see it in action, see this [demo](https://george-hawkins.github.io/japanese/kanjivg-animate/demo.html) and the this useful [paste to animate](https://george-hawkins.github.io/japanese/kanjivg-animate/paste.html).
+The JavaScript here was created using Claude. To see it in action, see this [demo](https://george-hawkins.github.io/japanese/kanjivg-animate/demo.html) and the more useful [KanjiVG Paste](https://george-hawkins.github.io/japanese/kanjivg-animate/paste.html), e.g. [paste.html?沈](https://george-hawkins.github.io/japanese/kanjivg-animate/paste.html?沈).
+
+For notes on working on this and publishing it to GitHub Pages, see [`DEVELOPMENT.md`](DEVELOPMENT.md).
 
 To use, download the latest [KanjiVG `main` release](https://github.com/KanjiVG/kanjivg/releases), unpack it here and covert it into a form that's nicer for use with Anki:
 
@@ -24,7 +26,7 @@ And open the URL <http://localhost:8000/demo.html> in your browser.
 
 Even more useful is `paste.html`: <http://localhost:8000/paste.html>
 
-It lets you paste in any character and see it immediately animated.
+It lets you paste in (or type) any kanji and see it immediately animated. Each kanji gets its own URL, e.g. <http://localhost:8000/paste.html?沈>, so you can use the browser's back and forward buttons to step through the kanji you've looked at.
 
 If you want to use the KanjiVG files directly, without the need to run `kanjivg-rename.py`, just replace the `script` tag in `demo.html` with:
 

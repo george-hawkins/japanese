@@ -3,29 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KanjiVG animate — paste</title>
+<title>KanjiVG Paste</title>
+<meta name="description" content="Paste or type a kanji to see its stroke order animated.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 40em; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
-  .stage, .controls, .status { text-align: center; }
+  body { font-family: system-ui, sans-serif; max-width: 40em; margin: 0 auto; padding: 0 1em; line-height: 1.5; }
+  header { padding: 0.75em 0; border-bottom: 1px solid #eee; margin-bottom: 1.5em; }
+  h1 { font-size: 1.25em; margin: 0; }
+  .brand { display: inline-flex; align-items: center; gap: 0.4em; color: inherit; text-decoration: none; }
+  .brand img { width: 1.6em; height: 1.6em; }
+
+  .controls { display: flex; justify-content: center; align-items: center; gap: 0.75em; margin: 0; }
+  .controls button, .controls input {
+    font: inherit; font-size: 1.25em; height: 2.2em; box-sizing: border-box;
+    border: 1px solid #ccc; border-radius: 6px; color: inherit;
+  }
+  /* Styled like a key cap, as it stands in for the paste shortcut. */
+  .controls button { padding: 0 0.8em; background: #f4f4f4; border-bottom-width: 3px; cursor: pointer; }
+  .controls button:hover { background: #eaeaea; }
+  .controls button:active { border-bottom-width: 1px; }
+  .controls input { width: 7em; padding: 0 0.5em; text-align: center; }
+
+  .hint, .status, footer { text-align: center; color: #666; }
+  .hint { font-size: 0.9em; margin: 0.5em 0 1em; }
+  .stage { text-align: center; }
   .kanjivg-animate { display: inline-block; width: min(20em, 100%); aspect-ratio: 1; margin: 0.25em; border: 1px solid #ddd; }
   .kanjivg-animate.blank { color: #ddd; }
   .kanjivg-animate.blank svg { cursor: default; }
-  kbd { font: inherit; background: #f4f4f4; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.35em; }
-  kbd + kbd { margin-left: 0.2em; }
-  button { font: inherit; padding: 0.4em 1.5em; }
-  .status { min-height: 1.5em; color: #666; }
+  .status { min-height: 1.5em; }
+
+  footer { font-size: 0.8em; margin: 2em 0 1em; }
+  footer a { color: inherit; }
 </style>
 </head>
 <body>
-<h1>KanjiVG animate - paste</h1>
-<p class="hint">Copy a single kanji from anywhere and paste it here to see it animated in the correct stroke order.</p>
+<header>
+  <h1><a class="brand" href="paste.html"><img src="favicon.svg" alt="">KanjiVG Paste</a></h1>
+</header>
 
-<div class="stage">
-  <span class="kanjivg-animate">語</span>
-</div>
+<main>
+  <form class="controls">
+    <button type="button" class="paste" hidden>Paste</button>
+    <input type="text" name="kanji" lang="ja" placeholder="Type a kanji" aria-label="Kanji"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  </form>
+  <p class="hint">Paste or type a kanji to see its stroke order. Click it to replay.</p>
 
-<p class="controls"></p>
-<p class="status" aria-live="polite"></p>
+  <div class="stage">
+    <span class="kanjivg-animate"></span>
+  </div>
+  <p class="status" aria-live="polite"></p>
+</main>
+
+<footer>Stroke data from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> (CC BY-SA 3.0).</footer>
 
 <script src="kanjivg-animate.js" data-base-path="kanjivg"></script>
 <script src="paste.js"></script>
