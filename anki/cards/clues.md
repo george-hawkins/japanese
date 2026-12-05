@@ -24,9 +24,9 @@ So a clue is tied to one particular story. It can't be written from the keyword,
 What a clue is not
 ------------------
 
-A clue does not explain the keyword. It doesn't define it, pick out one of its senses, place it in a wider context, or separate it from similar keywords. For **of** (之) and **tender** (柔), `possessive` and `supple` are explanations of the English words. They would be just as true whatever stories those cards had, and that is how to tell that they are not story hooks.
+A story hook does not explain the keyword. It doesn't define it, pick out one of its senses, place it in a wider context, or separate it from similar keywords. For **of** (之) and **tender** (柔), `possessive` and `supple` are explanations of the English words. They would be just as true whatever stories those cards had, and that is how to tell that they are not story hooks. (Clues that do explain the keyword have their place. See "Other things in the clue field".)
 
-A clue also does not help with the kanji directly: no components, no layout, no stroke counts and no readings.
+No clue of any kind helps with the kanji directly: no components, no layout, no stroke counts and no readings.
 
 Worked example
 --------------
@@ -99,10 +99,15 @@ These are verdicts on candidates for four more cards:
 
 Two things make a clue too close:
 
-- **Clue plus keyword is the story's own headline.** "Mafia method" is the phrase the whole story hangs on. `witness` is a detail at the edge of it, and you have to work your way in from there.
+- **Clue plus keyword sums up the scene.** "Mafia method" hands you the whole story: the concrete shoes, the water, the witness. `witness` is a detail at the edge of it, and you have to work your way in from there.
 - **The clue is a phrase lifted whole from the story that explains everything.** `awful performance` is the entire reason for the chase, word for word. `booed off` points at the same reason from outside the story.
 
-So a side detail beats the central idea, one word beats a quoted phrase, and the story's main name or punchline is usually the wrong choice.
+What counts is how much remembering is left, not where in the story the clue comes from. Two clues from "More examples" look like `Mafia` but leave plenty to do:
+
+- `laughing` plus **matter** gives "laughing matter", the story's opening words. But that is a stock phrase that says nothing about what happens, so the rake and the mouth still have to be remembered.
+- `think Pilgrims` names the story's main characters. But "ear of a plant" is nowhere near Thanksgiving, and the failed crop and the favor still have to be remembered.
+
+So a side detail usually beats the central idea, and one word beats a quoted phrase. The story's main name is the wrong choice when, together with the keyword, it sums up the scene.
 
 Two other candidates were turned down for a different reason. `it's a trope ...` (for **hunt**) is the story's opening words, but it says nothing about the scene. `married to the job` (for **coffin**) is an image that isn't in the story at all, offered when the story had details of its own to use.
 
