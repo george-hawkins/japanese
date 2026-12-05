@@ -169,7 +169,7 @@ Add a new card to the deck with:
 
 Note: the clue is stupid for this example but is just included to show that you can include a small clue with the keyword if e.g. you keep confusing the keyword with another similar English word that's also used as a keyword.
 
-For more on clues see [here](cards/clues.md). **TLDR;** a valid clue clarifies the _meaning or context of the English keyword_. An invalid clue _leaks information about the structure or components of the Japanese kanji_.
+For more on clues see [here](cards/clues.md). **TLDR;** a valid clue is a _hook into your story for the keyword_. An invalid clue _leaks information about the structure or components of the Japanese kanji_.
 
 Click the _Cards..._ button for a preview of how it'll look. In particular, select the _Back Template_ and click the large KanjiVG kanji and see it redraw stroke-by-stroke.
 
